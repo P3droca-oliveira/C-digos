@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout Premium</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+  }
+
+  .bg {
+    position: fixed; inset: 0; z-index: 0;
+    background: #000;
+  }
+  .bg::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(160,160,160,0.03) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulso 8s ease-in-out infinite alternate;
+  }
+  .bg::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.011) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.011) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  @keyframes pulso {
+    from { transform: translate(-50%, -50%) scale(1); }
+    to   { transform: translate(-50%, -50%) scale(1.4); }
+  }
+
+  .wrapper {
+    position: relative; z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    padding: 20px;
+  }
+
+  /* ===== CARD SCENE ===== */
+  .card-scene {
+    width: 380px;
+    height: 240px;
+    perspective: 900px;
+    margin: 0 auto 36px;
+    cursor: pointer;
+  }
+
+  .card-inner {
+    width: 100%; height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    animation: float 8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    will-change: transform;
+  }
+
+  @keyframes float {
+    0%   { transform: rotateX(1deg) rotateY(-2deg) translateY(0px); }
+    25%  { transform: rotateX(0deg) rotateY(1deg) translateY(-3px); }
+    50%  { transform: rotateX(1.5deg) rotateY(2deg) translateY(-5px); }
+    75%  { transform: rotateX(-1deg) rotateY(0deg) translateY(-2px); }
+    100% { transform: rotateX(1deg) rotateY(-2deg) translateY(0px); }
+  }
+
+
+
+  /* Reflexo linear do flip: fica fora do 3D para não bugar no meio do giro */
+  .flip-shine {
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 30;
+    opacity: 0;
+  }
+
+  .flip-shine::before {
+    content: '';
+    position: absolute;
+    top: -45%;
+    bottom: -45%;
+    width: 42%;
+    left: 110%;
+    background: linear-gradient(
+      105deg,
+      transparent 0%,
+      rgba(255,255,255,0.04) 28%,
+      rgba(255,255,255,0.28) 48%,
+      rgba(255,255,255,0.08) 62%,
+      transparent 100%
+    );
+    filter: blur(1.2px);
+    transform: rotate(14deg);
+    mix-blend-mode: screen;
+  }
+
+  .card-scene.flipando .flip-shine {
+    opacity: 1;
+  }
+
+  .card-scene.flipando .flip-shine::before {
+    animation: shine-flip 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes shine-flip {
+    0%   { left: 115%; opacity: 0; }
+    18%  { opacity: 0.18; }
+    45%  { opacity: 0.55; }
+    70%  { opacity: 0.22; }
+    100% { left: -55%; opacity: 0; }
+  }
+
+  /* Luz suave fixa vindo da direita */
+  .luz-direita {
+    position: absolute;
+    top: -20%;
+    right: -18%;
+    width: 42%;
+    height: 140%;
+    pointer-events: none;
+    z-index: 2;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255,255,255,0.035) 38%,
+      rgba(255,255,255,0.13) 72%,
+      transparent 100%
+    );
+    filter: blur(12px);
+    transform: rotate(8deg);
+    mix-blend-mode: screen;
+  }
+
+  .card-front, .card-back {
+    position: absolute; inset: 0;
+    border-radius: 20px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+  }
+
+  /* Sombra que pulsa com o float */
+  .card-scene::after {
+    content: '';
+    position: absolute;
+    bottom: -30px; left: 10%; right: 10%;
+    height: 30px;
+    background: radial-gradient(ellipse, rgba(200,200,200,0.07) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: sombra-float 8s ease-in-out infinite;
+    filter: blur(8px);
+  }
+  @keyframes sombra-float {
+    0%   { transform: scaleX(1) translateY(0); opacity: 0.5; }
+    50%  { transform: scaleX(0.85) translateY(-8px); opacity: 0.25; }
+    100% { transform: scaleX(1) translateY(0); opacity: 0.5; }
+  }
+
+  /* ===== CARD FRONT ===== */
+  .card-front {
+    background: linear-gradient(160deg, #111 0%, #080808 45%, #0d0d0d 100%);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid rgba(255,255,255,0.06);
+    box-shadow:
+      0 40px 80px rgba(0,0,0,0.9),
+      0 0 0 1px rgba(255,255,255,0.04),
+      inset 0 1px 0 rgba(255,255,255,0.07);
+  }
+
+  /*
+    Brilho que segue o mouse — controlado por CSS custom properties
+    setadas via JS no mousemove. Fallback: centro.
+  */
+  .card-front::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    background: radial-gradient(
+      circle at var(--mx, 50%) var(--my, 30%),
+      rgba(255,255,255,0.18) 0%,
+      rgba(255,255,255,0.08) 25%,
+      rgba(255,255,255,0.03) 50%,
+      transparent 70%
+    );
+    transition: background 0.05s linear;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* Reflexo fixo diagonal base */
+  .card-front::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(
+      135deg,
+      rgba(255,255,255,0.05) 0%,
+      transparent 40%,
+      rgba(255,255,255,0.015) 100%
+    );
+    border-radius: 20px;
+    pointer-events: none;
+  }
+
+  /* Linha de brilho no topo */
+  .card-front .brilho-topo {
+    position: absolute;
+    top: 0; left: 15%; right: 15%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* ===== CARD BACK ===== */
+  .card-back {
+    background: linear-gradient(160deg, #111 0%, #080808 45%, #0d0d0d 100%);
+    transform: rotateY(180deg);
+    border: 1px solid rgba(255,255,255,0.06);
+    box-shadow: 0 40px 80px rgba(0,0,0,0.9);
+  }
+
+  .card-back::before {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 20px;
+    background: radial-gradient(
+      circle at var(--mx, 50%) var(--my, 30%),
+      rgba(255,255,255,0.14) 0%,
+      rgba(255,255,255,0.05) 30%,
+      transparent 60%
+    );
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .tarja-magnetica {
+    position: absolute;
+    top: 48px; left: 0; right: 0;
+    height: 52px;
+    background: linear-gradient(180deg, #050505 0%, #1c1c1c 50%, #050505 100%);
+    z-index: 2;
+  }
+
+  .secao-cvv {
+    position: absolute;
+    bottom: 56px; left: 0; right: 0;
+    padding: 0 28px;
+    z-index: 2;
+  }
+  .label-cvv {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-align: right;
+    margin-bottom: 6px;
+  }
+  .faixa-cvv {
+    background: linear-gradient(90deg, #d8d8d8 0%, #f0f0f0 50%, #d8d8d8 100%);
+    border-radius: 4px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 14px;
+  }
+  .pontos-cvv {
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    color: #111;
+    letter-spacing: 4px;
+  }
+
+  /* Conteúdo frente */
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative; z-index: 3;
+  }
+  .card-brand {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+  .mastercard-logo { position: relative; width: 54px; height: 34px; }
+  .mc-circulo { width: 32px; height: 32px; border-radius: 50%; position: absolute; top: 1px; }
+  .mc-esq { background: rgba(235,0,27,0.82); left: 0; }
+  .mc-dir { background: rgba(247,158,27,0.82); left: 20px; }
+
+  .chip {
+    width: 44px; height: 34px;
+    background: linear-gradient(135deg, #8a8a8a 0%, #d0d0d0 25%, #a8a8a8 50%, #e0e0e0 70%, #989898 100%);
+    border-radius: 6px;
+    position: relative; z-index: 3;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2), 0 2px 6px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+  .chip::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 1px; background: rgba(0,0,0,0.2);
+    transform: translateY(-50%);
+  }
+  .chip::after {
+    content: '';
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 1px; background: rgba(0,0,0,0.2);
+    transform: translateX(-50%);
+  }
+
+  .numero-cartao-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 17px;
+    letter-spacing: 3px;
+    color: #e2e2e2;
+    position: relative; z-index: 3;
+    text-shadow: 0 0 24px rgba(200,200,200,0.2), 0 2px 8px rgba(0,0,0,0.7);
+    white-space: nowrap;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    position: relative; z-index: 3;
+  }
+  .card-info-label {
+    font-size: 8px;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+  }
+  .card-info-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: #e0e0e0;
+    letter-spacing: 1.5px;
+    min-width: 80px;
+  }
+
+  /* ===== FORMULÁRIO ===== */
+  .checkout-titulo { text-align: center; margin-bottom: 4px; }
+  .checkout-titulo h2 {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 5px;
+    color: rgba(255,255,255,0.22);
+    text-transform: uppercase;
+  }
+  .separador {
+    width: 36px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(200,200,200,0.22), transparent);
+    margin: 12px auto 22px;
+  }
+
+  .form-card {
+    background: linear-gradient(160deg, #0e0e0e 0%, #080808 100%);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 24px;
+    padding: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .form-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 20%; right: 20%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(200,200,200,0.18), transparent);
+  }
+
+  .campo { margin-bottom: 18px; }
+
+  label {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.28);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  input, select {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 15px;
+    color: #e8e8e8;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus {
+    border-color: rgba(48,101,251,0.5);
+    background: rgba(48,101,251,0.06);
+    box-shadow: 0 0 0 3px rgba(48,101,251,0.08);
+  }
+  input::placeholder { color: rgba(255,255,255,0.12); }
+  select option { background: #0d0d0d; color: #e8e8e8; }
+
+  .linha {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* ===== BOTÃO AZUL — FONTE ESTÉTICA ===== */
+  .btn-pagar {
+    width: 100%;
+    background: linear-gradient(135deg, #001441, #3065fb);
+    border: none;
+    border-radius: 12px;
+    padding: 18px 17px 16px;
+    font-family: 'Roboto', sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    color: #fff;
+    cursor: pointer;
+    margin-top: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+    box-shadow: none;
+    transition: transform 0.15s, opacity 0.2s;
+  }
+
+  /* Sweep de luz no hover */
+  .btn-pagar::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 50%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+    transform: skewX(-18deg);
+    transition: left 0.55s ease;
+  }
+  .btn-pagar:hover::after { left: 160%; }
+  .btn-pagar:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
+  }
+  .btn-pagar:active { transform: translateY(0); }
+  .btn-pagar span { position: relative; z-index: 1; }
+
+  .seguranca {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .seguranca-texto {
+    font-size: 10px;
+    color: rgba(255,255,255,0.16);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+
+<div class="wrapper">
+  <div class="card-scene" id="cardScene">
+    <div class="card-inner" id="cardInner">
+
+      <div class="card-front" id="cardFront">
+        <div class="luz-direita"></div>
+        <div class="brilho-topo"></div>
+        <div class="card-top">
+          <div>
+            <div class="card-brand">Black</div>
+            <div class="chip" style="margin-top:14px"></div>
+          </div>
+          <div class="mastercard-logo">
+            <div class="mc-circulo mc-esq"></div>
+            <div class="mc-circulo mc-dir"></div>
+          </div>
+        </div>
+
+        <div class="numero-cartao-display" id="cardNumDisplay">
+          <span id="g1">####</span>
+          <span id="g2">####</span>
+          <span id="g3">####</span>
+          <span id="g4">####</span>
+        </div>
+
+        <div class="card-bottom">
+          <div>
+            <div class="card-info-label">Titular</div>
+            <div class="card-info-value" id="holderDisplay">NOME COMPLETO</div>
+          </div>
+          <div>
+            <div class="card-info-label">Validade</div>
+            <div class="card-info-value" id="expiryDisplay">MM/AA</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-back" id="cardBack">
+        <div class="luz-direita"></div>
+        <div class="tarja-magnetica"></div>
+        <div class="secao-cvv">
+          <div class="label-cvv">CVV</div>
+          <div class="faixa-cvv">
+            <span class="pontos-cvv" id="cvvDisplay">***</span>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+    <div class="flip-shine" aria-hidden="true"></div>
+  </div>
+
+  <div class="checkout-titulo">
+    <h2>Pagamento Seguro</h2>
+    <div class="separador"></div>
+  </div>
+
+  <div class="form-card">
+    <div class="campo">
+      <label>Número do Cartão</label>
+      <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="campo">
+      <label>Nome do Titular</label>
+      <input type="text" id="cardHolder" placeholder="Como está no cartão" autocomplete="off">
+    </div>
+    <div class="linha">
+      <div class="campo" style="margin-bottom:0">
+        <label>Mês</label>
+        <select id="expMonth">
+          <option value="">MM</option>
+          <option>01</option><option>02</option><option>03</option><option>04</option>
+          <option>05</option><option>06</option><option>07</option><option>08</option>
+          <option>09</option><option>10</option><option>11</option><option>12</option>
+        </select>
+      </div>
+      <div class="campo" style="margin-bottom:0">
+        <label>Ano</label>
+        <select id="expYear">
+          <option value="">AA</option>
+          <option>26</option><option>27</option><option>28</option><option>29</option>
+          <option>30</option><option>31</option><option>32</option><option>33</option>
+        </select>
+      </div>
+      <div class="campo campo-cvv" style="margin-bottom:0">
+        <label>CVV</label>
+        <input type="password" id="cvv" placeholder="•••" maxlength="4" inputmode="numeric" autocomplete="off">
+      </div>
+    </div>
+    <button class="btn-pagar"><span>Confirmar Pagamento</span></button>
+    <div class="seguranca">
+      <span class="seguranca-texto">Transação criptografada SSL 256-bit</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const cardInner  = document.getElementById('cardInner');
+  const cardScene  = document.getElementById('cardScene');
+  const cardFront  = document.getElementById('cardFront');
+  const cardBack   = document.getElementById('cardBack');
+  const holderDisplay = document.getElementById('holderDisplay');
+  const expiryDisplay = document.getElementById('expiryDisplay');
+  const cvvDisplay    = document.getElementById('cvvDisplay');
+  const g1 = document.getElementById('g1');
+  const g2 = document.getElementById('g2');
+  const g3 = document.getElementById('g3');
+  const g4 = document.getElementById('g4');
+
+  let flipped = false;
+
+  /* ── TILT + BRILHO que segue o mouse ── */
+  cardScene.addEventListener('mousemove', e => {
+    if (flipped || isFlipping) return;
+
+    const rect = cardScene.getBoundingClientRect();
+    const cx = rect.left + rect.width  / 2;
+    const cy = rect.top  + rect.height / 2;
+    const dx = (e.clientX - cx) / (rect.width  / 2);  // -1 a +1
+    const dy = (e.clientY - cy) / (rect.height / 2);  // -1 a +1
+
+    /* Tilt suave acompanhando o mouse */
+    const rotX = -dy * 8;
+    const rotY =  dx * 11;
+    cardInner.style.animation = 'none';
+    cardInner.style.transition = 'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1)';
+    cardInner.style.transform  = `rotateX(${rotX}deg) rotateY(${rotY}deg) translateY(-3px) scale(1.01)`;
+
+    /* Posição do brilho relativa ao cartão (0%–100%) */
+    const px = ((e.clientX - rect.left) / rect.width  * 100).toFixed(1) + '%';
+    const py = ((e.clientY - rect.top)  / rect.height * 100).toFixed(1) + '%';
+    cardFront.style.setProperty('--mx', px);
+    cardFront.style.setProperty('--my', py);
+    cardBack.style.setProperty('--mx', px);
+    cardBack.style.setProperty('--my', py);
+  });
+
+  cardScene.addEventListener('mouseleave', () => {
+    if (flipped || isFlipping) return;
+
+    /* Volta brilho pro centro */
+    cardFront.style.setProperty('--mx', '50%');
+    cardFront.style.setProperty('--my', '30%');
+    cardBack.style.setProperty('--mx', '50%');
+    cardBack.style.setProperty('--my', '30%');
+
+    cardInner.style.transition = 'transform 0.8s cubic-bezier(0.23,1,0.32,1)';
+    cardInner.style.transform  = 'rotateX(0deg) rotateY(0deg)';
+    setTimeout(() => {
+      if (!flipped) {
+        cardInner.style.transition = '';
+        cardInner.style.animation  = 'float 8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite';
+      }
+    }, 820);
+  });
+
+  /* ── FLIP CVV ── */
+  const cvvInput = document.getElementById('cvv');
+
+  let flipTimer = null;
+  let isFlipping = false;
+
+  function pararTimersDoFlip() {
+    if (flipTimer) {
+      clearTimeout(flipTimer);
+      flipTimer = null;
+    }
+  }
+
+  function reiniciarReflexo() {
+    cardScene.classList.remove('flipando');
+    void cardScene.offsetWidth;
+    cardScene.classList.add('flipando');
+  }
+
+  function congelarTransformAtual() {
+    const transformAtual = getComputedStyle(cardInner).transform;
+    cardInner.style.animation = 'none';
+    cardInner.style.transition = 'none';
+
+    if (transformAtual && transformAtual !== 'none') {
+      cardInner.style.transform = transformAtual;
+    }
+
+    void cardInner.offsetWidth;
+  }
+
+  function virar(sim) {
+    if (flipped === sim && isFlipping) return;
+
+    pararTimersDoFlip();
+
+    isFlipping = true;
+    flipped = sim;
+
+    /* trava o tilt durante o flip para não brigar com o transform */
+    cardScene.classList.toggle('card-virado', sim);
+
+    reiniciarReflexo();
+    congelarTransformAtual();
+
+    cardInner.style.transition =
+      'transform 0.95s cubic-bezier(0.22, 1, 0.36, 1)';
+
+    requestAnimationFrame(() => {
+      cardInner.style.transform = sim
+        ? 'rotateY(180deg) rotateX(1.5deg) scale(1.015)'
+        : 'rotateY(0deg) rotateX(0deg) scale(1)';
+    });
+
+    flipTimer = setTimeout(() => {
+      isFlipping = false;
+      cardScene.classList.remove('flipando');
+
+      if (!flipped) {
+        cardInner.style.transition = '';
+        cardInner.style.transform = '';
+        cardInner.style.animation =
+          'float 8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite';
+      }
+    }, 980);
+  }
+
+  cvvInput.addEventListener('focusin', () => virar(true));
+  cvvInput.addEventListener('blur',  () => virar(false));
+  cvvInput.addEventListener('input', function() {
+    const val = this.value.replace(/\D/g,'').slice(0,4);
+    this.value = val;
+    cvvDisplay.textContent = '*'.repeat(val.length) || '***';
+  });
+
+  /* ── NÚMERO ── */
+  document.getElementById('cardNumber').addEventListener('input', function() {
+    let val = this.value.replace(/\D/g,'').slice(0,16);
+    this.value = val.replace(/(.{4})/g,'$1 ').trim();
+    const gr = [val.slice(0,4), val.slice(4,8), val.slice(8,12), val.slice(12,16)];
+    g1.textContent = gr[0].padEnd(4,'#');
+    g2.textContent = gr[1].padEnd(4,'#');
+    g3.textContent = gr[2].padEnd(4,'#');
+    g4.textContent = gr[3].padEnd(4,'#');
+  });
+
+  /* ── TITULAR ── */
+  document.getElementById('cardHolder').addEventListener('input', function() {
+    holderDisplay.textContent = this.value.toUpperCase() || 'NOME COMPLETO';
+  });
+
+  /* ── VALIDADE ── */
+  function atualizarValidade() {
+    const m = document.getElementById('expMonth').value;
+    const a = document.getElementById('expYear').value;
+    expiryDisplay.textContent = (m||'MM') + '/' + (a||'AA');
+  }
+  document.getElementById('expMonth').addEventListener('change', atualizarValidade);
+  document.getElementById('expYear').addEventListener('change', atualizarValidade);
+</script>
+</body>
+</html>
